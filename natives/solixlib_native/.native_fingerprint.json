@@ -1,0 +1,93 @@
+{
+  "solix_version": "3.9.0",
+  "name": "solixlib_native",
+  "backend": "cargo",
+  "native_profile": "release",
+  "target_triples": [
+    "x86_64-unknown-linux-gnu"
+  ],
+  "flags": [],
+  "docker_image": null,
+  "input_files": [
+    {
+      "rel_path": ".cargo/config.toml",
+      "size": 48,
+      "mtime_ns": 1797231751000000000
+    },
+    {
+      "rel_path": ".gitignore",
+      "size": 9,
+      "mtime_ns": 1797231751000000000
+    },
+    {
+      "rel_path": "Cargo.lock",
+      "size": 4206,
+      "mtime_ns": 1797282018354713355
+    },
+    {
+      "rel_path": "Cargo.toml",
+      "size": 265,
+      "mtime_ns": 1797281138244327758
+    },
+    {
+      "rel_path": "Cross.toml",
+      "size": 1210,
+      "mtime_ns": 1797231751000000000
+    },
+    {
+      "rel_path": "src/compress_bridge.rs",
+      "size": 7861,
+      "mtime_ns": 1797281145420622323
+    },
+    {
+      "rel_path": "src/console_io.rs",
+      "size": 30241,
+      "mtime_ns": 1797281145424018528
+    },
+    {
+      "rel_path": "src/crypto.rs",
+      "size": 26081,
+      "mtime_ns": 1797281145425307558
+    },
+    {
+      "rel_path": "src/fs_path.rs",
+      "size": 32010,
+      "mtime_ns": 1797281145426240475
+    },
+    {
+      "rel_path": "src/json_bridge.rs",
+      "size": 9533,
+      "mtime_ns": 1797281145426836140
+    },
+    {
+      "rel_path": "src/lib.rs",
+      "size": 10936,
+      "mtime_ns": 1797281138310326257
+    },
+    {
+      "rel_path": "src/math_time.rs",
+      "size": 29887,
+      "mtime_ns": 1797281145427932639
+    },
+    {
+      "rel_path": "src/net_bridge.rs",
+      "size": 20966,
+      "mtime_ns": 1797281145432818580
+    },
+    {
+      "rel_path": "src/string_prim.rs",
+      "size": 49165,
+      "mtime_ns": 1797281145438639697
+    },
+    {
+      "rel_path": "src/sys_process.rs",
+      "size": 22995,
+      "mtime_ns": 1797281145441397404
+    },
+    {
+      "rel_path": "tests/test_native_bridges.rs",
+      "size": 33449,
+      "mtime_ns": 1797281174625500128
+    }
+  ]
+}
