@@ -125,6 +125,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 [[package]]
 name = "solix-ffi"
 version = "3.9.0"
+source = "git+https://github.com/Jehudme/solix-language.git?branch=dev#a5344b491846b50cff9fde1aba84e84fabfd1076"
 
 [[package]]
 name = "solixlib_native"

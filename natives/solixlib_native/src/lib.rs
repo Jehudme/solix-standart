@@ -15,8 +15,8 @@ pub mod sys_process;
 use std::ffi::{c_char, c_void};
 
 pub use solix_ffi::{
-    NativeCFunctionPtr, RegisterNativeCallback, SOLIX_FFI_ABI_VERSION, SOLIX_VM_CONTEXT_MAGIC,
-    SolixCValue, SolixVmContext,
+    JitIntrinsic, NativeCFunctionPtr, RegisterNativeCallback, SOLIX_FFI_ABI_VERSION,
+    SOLIX_VM_CONTEXT_MAGIC, SolixCValue, SolixVmContext, solix_export_intrinsics,
 };
 
 /// Acquires a mutex lock while recovering cleanly if a prior holder panicked.
@@ -294,7 +294,12 @@ pub unsafe fn register_symbol_variants(
             callback(
                 collector,
                 null_terminated.as_ptr() as *const c_char,
-                function_ptr,
+                Some(function_ptr),
+                std::ptr::null(),
+                std::ptr::null(),
+                0,
+                0,
+                0,
             );
         }
     }
@@ -321,4 +326,39 @@ pub unsafe extern "C" fn solix_register_natives(
     json_bridge::register_json_natives(collector_context, callback);
     compress_bridge::register_compress_natives(collector_context, callback);
     net_bridge::register_net_natives(collector_context, callback);
+    math_time::register_math_time_unboxed_natives(collector_context, callback);
+}
+
+solix_export_intrinsics! {
+    "Math::sqrt" => JitIntrinsic::SqrtF64,
+    "sqrt" => JitIntrinsic::SqrtF64,
+    "solix::math::Math::sqrt" => JitIntrinsic::SqrtF64,
+    "Math::abs" => JitIntrinsic::Abs,
+    "solix::math::Math::abs" => JitIntrinsic::Abs,
+    "Math::floor" => JitIntrinsic::FloorF64,
+    "floor" => JitIntrinsic::FloorF64,
+    "solix::math::Math::floor" => JitIntrinsic::FloorF64,
+    "Math::ceil" => JitIntrinsic::CeilF64,
+    "ceil" => JitIntrinsic::CeilF64,
+    "solix::math::Math::ceil" => JitIntrinsic::CeilF64,
+    "Math::trunc" => JitIntrinsic::TruncF64,
+    "trunc" => JitIntrinsic::TruncF64,
+    "solix::math::Math::trunc" => JitIntrinsic::TruncF64,
+    "Math::round" => JitIntrinsic::RoundF64,
+    "round" => JitIntrinsic::RoundF64,
+    "solix::math::Math::round" => JitIntrinsic::RoundF64,
+    "Math::copy_sign" => JitIntrinsic::CopySignF64,
+    "solix::math::Math::copy_sign" => JitIntrinsic::CopySignF64,
+    "Math::min" => JitIntrinsic::Min,
+    "solix::math::Math::min" => JitIntrinsic::Min,
+    "Math::max" => JitIntrinsic::Max,
+    "solix::math::Math::max" => JitIntrinsic::Max,
+    "Math::clamp" => JitIntrinsic::Clamp,
+    "solix::math::Math::clamp" => JitIntrinsic::Clamp,
+    "Math::sign" => JitIntrinsic::Sign,
+    "solix::math::Math::sign" => JitIntrinsic::Sign,
+    "Math::to_radians" => JitIntrinsic::ToRadiansF64,
+    "solix::math::Math::to_radians" => JitIntrinsic::ToRadiansF64,
+    "Math::to_degrees" => JitIntrinsic::ToDegreesF64,
+    "solix::math::Math::to_degrees" => JitIntrinsic::ToDegreesF64,
 }

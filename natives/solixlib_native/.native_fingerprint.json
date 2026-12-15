@@ -2,7 +2,7 @@
   "solix_version": "3.9.0",
   "name": "solixlib_native",
   "backend": "cargo",
-  "native_profile": "release",
+  "native_profile": "debug",
   "target_triples": [
     "x86_64-unknown-linux-gnu"
   ],
@@ -22,12 +22,12 @@
     {
       "rel_path": "Cargo.lock",
       "size": 4206,
-      "mtime_ns": 1797282018354713355
+      "mtime_ns": 1797315091236760271
     },
     {
       "rel_path": "Cargo.toml",
-      "size": 265,
-      "mtime_ns": 1797281138244327758
+      "size": 257,
+      "mtime_ns": 1797319368517123009
     },
     {
       "rel_path": "Cross.toml",
@@ -61,13 +61,13 @@
     },
     {
       "rel_path": "src/lib.rs",
-      "size": 10936,
-      "mtime_ns": 1797281138310326257
+      "size": 12730,
+      "mtime_ns": 1797319368729118291
     },
     {
       "rel_path": "src/math_time.rs",
-      "size": 29887,
-      "mtime_ns": 1797281145427932639
+      "size": 36758,
+      "mtime_ns": 1797319368940113594
     },
     {
       "rel_path": "src/net_bridge.rs",

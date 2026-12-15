@@ -403,9 +403,68 @@ pub unsafe extern "C-unwind" fn time_native_steady_nanos(
     _arg_count: u32,
     _out_error: *mut SolixCValue,
 ) -> SolixCValue {
-    static START_INSTANT: LazyLock<std::time::Instant> = LazyLock::new(std::time::Instant::now);
-    let elapsed = START_INSTANT.elapsed();
-    SolixCValue::from_i64(elapsed.as_nanos() as i64)
+    SolixCValue::from_i64(unboxed_steady_nanos())
+}
+
+static STEADY_START_INSTANT: LazyLock<std::time::Instant> = LazyLock::new(std::time::Instant::now);
+
+pub unsafe extern "C" fn unboxed_steady_nanos() -> i64 {
+    STEADY_START_INSTANT.elapsed().as_nanos() as i64
+}
+
+pub unsafe extern "C" fn unboxed_math_sqrt(val: f64) -> f64 {
+    val.sqrt()
+}
+pub unsafe extern "C" fn unboxed_math_cbrt(val: f64) -> f64 {
+    val.cbrt()
+}
+pub unsafe extern "C" fn unboxed_math_hypot(lhs: f64, rhs: f64) -> f64 {
+    lhs.hypot(rhs)
+}
+pub unsafe extern "C" fn unboxed_math_pow(base: f64, exp: f64) -> f64 {
+    base.powf(exp)
+}
+pub unsafe extern "C" fn unboxed_math_exp(val: f64) -> f64 {
+    val.exp()
+}
+pub unsafe extern "C" fn unboxed_math_log(val: f64) -> f64 {
+    val.ln()
+}
+pub unsafe extern "C" fn unboxed_math_log10(val: f64) -> f64 {
+    val.log10()
+}
+pub unsafe extern "C" fn unboxed_math_log2(val: f64) -> f64 {
+    val.log2()
+}
+pub unsafe extern "C" fn unboxed_math_sin(val: f64) -> f64 {
+    val.sin()
+}
+pub unsafe extern "C" fn unboxed_math_cos(val: f64) -> f64 {
+    val.cos()
+}
+pub unsafe extern "C" fn unboxed_math_tan(val: f64) -> f64 {
+    val.tan()
+}
+pub unsafe extern "C" fn unboxed_math_asin(val: f64) -> f64 {
+    val.asin()
+}
+pub unsafe extern "C" fn unboxed_math_acos(val: f64) -> f64 {
+    val.acos()
+}
+pub unsafe extern "C" fn unboxed_math_atan(val: f64) -> f64 {
+    val.atan()
+}
+pub unsafe extern "C" fn unboxed_math_atan2(y_val: f64, x_val: f64) -> f64 {
+    y_val.atan2(x_val)
+}
+pub unsafe extern "C" fn unboxed_math_sinh(val: f64) -> f64 {
+    val.sinh()
+}
+pub unsafe extern "C" fn unboxed_math_cosh(val: f64) -> f64 {
+    val.cosh()
+}
+pub unsafe extern "C" fn unboxed_math_tanh(val: f64) -> f64 {
+    val.tanh()
 }
 
 pub unsafe extern "C-unwind" fn time_native_system_millis(
@@ -948,5 +1007,173 @@ pub unsafe fn register_math_time_natives(collector: *mut c_void, callback: Regis
 
     for (variants, func) in time_mappings {
         unsafe { register_symbol_variants(collector, callback, variants, *func) };
+    }
+}
+
+pub unsafe fn register_math_time_unboxed_natives(
+    collector: *mut c_void,
+    callback: crate::RegisterNativeCallback,
+) {
+    const ABI_I64: u8 = 3;
+    const ABI_F64: u8 = 5;
+    let f64_1: [u8; 1] = [ABI_F64];
+    let f64_2: [u8; 2] = [ABI_F64, ABI_F64];
+
+    let entries: &[(&[&str], Option<NativeCFunctionPtr>, *const u8, &[u8], u8)] = &[
+        (
+            &["Math_native_sqrt", "solix_math_Math_native_sqrt", "Math::native_sqrt"],
+            Some(math_native_sqrt),
+            unboxed_math_sqrt as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_cbrt", "solix_math_Math_native_cbrt", "Math::native_cbrt"],
+            Some(math_native_cbrt),
+            unboxed_math_cbrt as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_hypot", "solix_math_Math_native_hypot", "Math::native_hypot"],
+            Some(math_native_hypot),
+            unboxed_math_hypot as *const u8,
+            &f64_2,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_pow", "solix_math_Math_native_pow", "Math::native_pow"],
+            Some(math_native_pow),
+            unboxed_math_pow as *const u8,
+            &f64_2,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_exp", "solix_math_Math_native_exp", "Math::native_exp"],
+            Some(math_native_exp),
+            unboxed_math_exp as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_log", "solix_math_Math_native_log", "Math::native_log"],
+            Some(math_native_log),
+            unboxed_math_log as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_log10", "solix_math_Math_native_log10", "Math::native_log10"],
+            Some(math_native_log10),
+            unboxed_math_log10 as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_log2", "solix_math_Math_native_log2", "Math::native_log2"],
+            Some(math_native_log2),
+            unboxed_math_log2 as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_sin", "solix_math_Math_native_sin", "Math::native_sin"],
+            Some(math_native_sin),
+            unboxed_math_sin as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_cos", "solix_math_Math_native_cos", "Math::native_cos"],
+            Some(math_native_cos),
+            unboxed_math_cos as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_tan", "solix_math_Math_native_tan", "Math::native_tan"],
+            Some(math_native_tan),
+            unboxed_math_tan as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_asin", "solix_math_Math_native_asin", "Math::native_asin"],
+            Some(math_native_asin),
+            unboxed_math_asin as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_acos", "solix_math_Math_native_acos", "Math::native_acos"],
+            Some(math_native_acos),
+            unboxed_math_acos as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_atan", "solix_math_Math_native_atan", "Math::native_atan"],
+            Some(math_native_atan),
+            unboxed_math_atan as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_atan2", "solix_math_Math_native_atan2", "Math::native_atan2"],
+            Some(math_native_atan2),
+            unboxed_math_atan2 as *const u8,
+            &f64_2,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_sinh", "solix_math_Math_native_sinh", "Math::native_sinh"],
+            Some(math_native_sinh),
+            unboxed_math_sinh as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_cosh", "solix_math_Math_native_cosh", "Math::native_cosh"],
+            Some(math_native_cosh),
+            unboxed_math_cosh as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &["Math_native_tanh", "solix_math_Math_native_tanh", "Math::native_tanh"],
+            Some(math_native_tanh),
+            unboxed_math_tanh as *const u8,
+            &f64_1,
+            ABI_F64,
+        ),
+        (
+            &[
+                "Stopwatch_native_steady_nanos",
+                "solix_time_Stopwatch_native_steady_nanos",
+                "Stopwatch::native_steady_nanos",
+            ],
+            Some(time_native_steady_nanos),
+            unboxed_steady_nanos as *const u8,
+            &[],
+            ABI_I64,
+        ),
+    ];
+
+    for (variants, shim, ptr, params, ret) in entries {
+        for variant in *variants {
+            let null_terminated = format!("{variant}\0");
+            unsafe {
+                callback(
+                    collector,
+                    null_terminated.as_ptr() as *const std::ffi::c_char,
+                    *shim,
+                    *ptr,
+                    params.as_ptr(),
+                    params.len() as u32,
+                    *ret,
+                    0,
+                );
+            }
+        }
     }
 }
