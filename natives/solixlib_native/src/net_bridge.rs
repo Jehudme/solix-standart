@@ -397,8 +397,12 @@ pub unsafe extern "C-unwind" fn socket_native_close(
         return SolixCValue::from_bool(false);
     }
     let socket_id = unsafe { (*args.add(0)).as_i64() };
-    let removed = lock_poison_safe(&SOCKET_MAP).remove(&socket_id).is_some();
-    SolixCValue::from_bool(removed)
+    let removed_handle = lock_poison_safe(&SOCKET_MAP).remove(&socket_id);
+    if let Some(SocketHandle::TcpStream(stream)) = &removed_handle {
+        // Wake any threads blocked inside cloned TcpStream::read() calls immediately.
+        let _ = stream.shutdown(std::net::Shutdown::Both);
+    }
+    SolixCValue::from_bool(removed_handle.is_some())
 }
 
 pub unsafe extern "C-unwind" fn udp_socket_native_bind(
