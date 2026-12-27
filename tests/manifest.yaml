@@ -1,0 +1,40 @@
+configuration:
+  name: "solix_tests"
+  version: "0.1.0"
+  description: "solix-test verification suite for the Solix standard library"
+  license: "Apache-2.0"
+
+profiles:
+  test:
+    optimization_level: 0
+    strip_dead_code: false
+    sources:
+      - .
+    platforms:
+      - host
+    dependencies:
+      solix:
+        version: "4.0.1"
+        profile: release
+        path: ".."
+      solix_test:
+        version: "0.1.1"
+        profile: release
+        github: "Jehudme/solix-test"
+
+  release:
+    kind: executable
+    entrypoint: "solix_tests.Main::main"
+    sources:
+      - .
+    platforms:
+      - host
+    dependencies:
+      solix:
+        version: "4.0.1"
+        profile: release
+        path: ".."
+      solix_test:
+        version: "0.1.1"
+        profile: release
+        github: "Jehudme/solix-test"

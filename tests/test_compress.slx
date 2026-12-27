@@ -1,4 +1,6 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.String;
 import solix.compress.Deflate;
@@ -6,24 +8,11 @@ import solix.compress.Gzip;
 import solix.compress.Zlib;
 import solix.compress.CompressionException;
 
+@TestSuite("Compress")
 public class TestCompress {
-    public static int32 run_all_tests() {
-        if (!TestCompress::test_compression_exception()) {
-            return 1;
-        }
-        if (!TestCompress::test_deflate()) {
-            return 2;
-        }
-        if (!TestCompress::test_gzip()) {
-            return 3;
-        }
-        if (!TestCompress::test_zlib()) {
-            return 4;
-        }
-        return 0;
-    }
-
-    public static bool test_compression_exception() {
+    @Test
+    @Order(1001)
+    public static void test_compression_exception() {
         CompressionException ce1 = new CompressionException();
         CompressionException ce2 = new CompressionException("bad stream");
         CompressionException ce3 = new CompressionException(new String("bad string stream"));
@@ -33,84 +22,90 @@ public class TestCompress {
         } catch (CompressionException err) {
             caught = err != null && ce1 != null && ce3 != null;
         }
-        return caught;
+        Assert::is_true(caught, "test_compress::test_compression_exception");
     }
 
-    public static bool test_deflate() {
+    @Test
+    @Order(1002)
+    public static void test_deflate() {
         String ascii_str = new String("Hello, Solix Deflate!");
         int8[] compressed_s = Deflate::compress_string("Hello, Solix Deflate!");
         String decompressed_s = Deflate::decompress_to_string(compressed_s);
         if (!decompressed_s.equals(ascii_str)) {
-            return false;
+            Assert::fail("TestCompress::test_deflate check #1 failed");
         }
 
         int8[] compressed_u = Deflate::compress_string(ascii_str);
         String decompressed_u = Deflate::decompress_to_string(compressed_u);
         if (!decompressed_u.equals(ascii_str)) {
-            return false;
+            Assert::fail("TestCompress::test_deflate check #2 failed");
         }
 
         String utf8_str = new String("Hello, Solix Deflate! 🚀 日本語");
         int8[] utf8_compressed = Deflate::compress(utf8_str.to_utf8_bytes());
         String utf8_roundtrip = String::from_utf8_bytes(Deflate::decompress(utf8_compressed));
         if (!utf8_roundtrip.equals(utf8_str)) {
-            return false;
+            Assert::fail("TestCompress::test_deflate check #3 failed");
         }
 
         int8[] null_c = Deflate::compress(null);
         int8[] null_d = Deflate::decompress(null);
-        return null_c.length == 0 && null_d.length == 0;
+        Assert::is_true(null_c.length == 0 && null_d.length == 0, "test_compress::test_deflate");
     }
 
-    public static bool test_gzip() {
+    @Test
+    @Order(1003)
+    public static void test_gzip() {
         String ascii_str = new String("Hello, Solix Gzip!");
         int8[] compressed_s = Gzip::compress_string("Hello, Solix Gzip!");
         String decompressed_s = Gzip::decompress_to_string(compressed_s);
         if (!decompressed_s.equals(ascii_str)) {
-            return false;
+            Assert::fail("TestCompress::test_gzip check #1 failed");
         }
 
         int8[] compressed_u = Gzip::compress_string(ascii_str);
         String decompressed_u = Gzip::decompress_to_string(compressed_u);
         if (!decompressed_u.equals(ascii_str)) {
-            return false;
+            Assert::fail("TestCompress::test_gzip check #2 failed");
         }
 
         String utf8_str = new String("Hello, Solix Gzip! 🚀 日本語");
         int8[] utf8_compressed = Gzip::compress(utf8_str.to_utf8_bytes());
         String utf8_roundtrip = String::from_utf8_bytes(Gzip::decompress(utf8_compressed));
         if (!utf8_roundtrip.equals(utf8_str)) {
-            return false;
+            Assert::fail("TestCompress::test_gzip check #3 failed");
         }
 
         int8[] null_c = Gzip::compress(null);
         int8[] null_d = Gzip::decompress(null);
-        return null_c.length == 0 && null_d.length == 0;
+        Assert::is_true(null_c.length == 0 && null_d.length == 0, "test_compress::test_gzip");
     }
 
-    public static bool test_zlib() {
+    @Test
+    @Order(1004)
+    public static void test_zlib() {
         String ascii_str = new String("Hello, Solix Zlib!");
         int8[] compressed_s = Zlib::compress_string("Hello, Solix Zlib!");
         String decompressed_s = Zlib::decompress_to_string(compressed_s);
         if (!decompressed_s.equals(ascii_str)) {
-            return false;
+            Assert::fail("TestCompress::test_zlib check #1 failed");
         }
 
         int8[] compressed_u = Zlib::compress_string(ascii_str);
         String decompressed_u = Zlib::decompress_to_string(compressed_u);
         if (!decompressed_u.equals(ascii_str)) {
-            return false;
+            Assert::fail("TestCompress::test_zlib check #2 failed");
         }
 
         String utf8_str = new String("Hello, Solix Zlib! 🚀 日本語");
         int8[] utf8_compressed = Zlib::compress(utf8_str.to_utf8_bytes());
         String utf8_roundtrip = String::from_utf8_bytes(Zlib::decompress(utf8_compressed));
         if (!utf8_roundtrip.equals(utf8_str)) {
-            return false;
+            Assert::fail("TestCompress::test_zlib check #3 failed");
         }
 
         int8[] null_c = Zlib::compress(null);
         int8[] null_d = Zlib::decompress(null);
-        return null_c.length == 0 && null_d.length == 0;
+        Assert::is_true(null_c.length == 0 && null_d.length == 0, "test_compress::test_zlib");
     }
 }

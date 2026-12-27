@@ -1,88 +1,78 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.Exception;
 import solix.math.Math;
 import solix.math.Random;
 
+@TestSuite("Math")
 public class TestMath {
-    public static int32 run_all_tests() {
-        if (!TestMath::test_math_basics()) {
-            return 1;
-        }
-        if (!TestMath::test_math_transcendentals()) {
-            return 2;
-        }
-        if (!TestMath::test_math_integers()) {
-            return 3;
-        }
-        if (!TestMath::test_random()) {
-            return 4;
-        }
-        return 0;
-    }
-
-    public static bool test_math_basics() {
+    @Test
+    @Order(401)
+    public static void test_math_basics() {
         if (Math::abs(-42) != 42 || Math::abs(42) != 42) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #1 failed");
         }
         if (Math::abs(-100L) != 100L) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #2 failed");
         }
         if (Math::min(10, 20) != 10 || Math::max(10, 20) != 20) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #3 failed");
         }
         if (Math::clamp(5, 10, 20) != 10 || Math::clamp(25, 10, 20) != 20 || Math::clamp(15, 10, 20) != 15) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #4 failed");
         }
         if (Math::sign(-50) != -1 || Math::sign(50) != 1 || Math::sign(0) != 0) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #5 failed");
         }
         if (Math::copy_sign(5, -1) != -5 || Math::copy_sign(-5, 1) != 5) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #6 failed");
         }
 
         // int64 overloads
         if (Math::min(10L, 20L) != 10L || Math::max(10L, 20L) != 20L) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #7 failed");
         }
         if (Math::clamp(5L, 10L, 20L) != 10L || Math::sign(-99L) != -1 || Math::copy_sign(7L, -2L) != -7L) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #8 failed");
         }
 
         // float64 overloads
         if (Math::abs(-3.5) < 3.49 || Math::min(1.5, 2.5) > 1.51 || Math::max(1.5, 2.5) < 2.49) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #9 failed");
         }
         if (Math::clamp(0.5, 1.0, 2.0) < 0.99 || Math::sign(-2.5) != -1 || Math::copy_sign(4.0, -1.0) > -3.99) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #10 failed");
         }
 
         // variadic min_all / max_all
         if (Math::min_all(5, 2, 9, 1, 7) != 1 || Math::max_all(5, 2, 9, 1, 7) != 9) {
-            return false;
+            Assert::fail("TestMath::test_math_basics check #11 failed");
         }
-        return true;
     }
 
-    public static bool test_math_transcendentals() {
+    @Test
+    @Order(402)
+    public static void test_math_transcendentals() {
         float64 sqrt_val = Math::sqrt(16.0);
         if (sqrt_val < 3.999 || sqrt_val > 4.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #1 failed");
         }
 
         float64 pow_val = Math::pow(2.0, 8.0);
         if (pow_val < 255.999 || pow_val > 256.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #2 failed");
         }
 
         float64 floor_val = Math::floor(3.8);
         if (floor_val < 2.999 || floor_val > 3.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #3 failed");
         }
 
         float64 ceil_val = Math::ceil(3.2);
         if (ceil_val < 3.999 || ceil_val > 4.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #4 failed");
         }
 
         float64 cbrt_val = Math::cbrt(27.0);
@@ -92,13 +82,13 @@ public class TestMath {
         float64 log10_val = Math::log10(100.0);
         float64 log2_val = Math::log2(8.0);
         if (cbrt_val < 2.999 || cbrt_val > 3.001 || hypot_val < 4.999 || hypot_val > 5.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #5 failed");
         }
         if (exp_val < 0.999 || exp_val > 1.001 || log_val < -0.001 || log_val > 0.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #6 failed");
         }
         if (log10_val < 1.999 || log10_val > 2.001 || log2_val < 2.999 || log2_val > 3.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #7 failed");
         }
 
         float64 sin_v = Math::sin(0.0);
@@ -116,44 +106,46 @@ public class TestMath {
         float64 round_v = Math::round(3.6);
         float64 trunc_v = Math::trunc(-3.9);
         if (sin_v > 0.001 || cos_v < 0.999 || tan_v > 0.001 || asin_v > 0.001 || acos_v > 0.001) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #8 failed");
         }
         if (atan_v > 0.001 || atan2_v > 0.001 || deg_v < 179.9 || deg_v > 180.1) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #9 failed");
         }
         if (sinh_v > 0.001 || cosh_v < 0.999 || tanh_v > 0.001 || round_v < 3.99 || trunc_v < -3.01 || trunc_v > -2.99) {
-            return false;
+            Assert::fail("TestMath::test_math_transcendentals check #10 failed");
         }
 
-        return true;
     }
 
-    public static bool test_math_integers() {
+    @Test
+    @Order(403)
+    public static void test_math_integers() {
         if (Math::gcd(48L, 18L) != 6L) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #1 failed");
         }
         if (Math::lcm(12L, 15L) != 60L) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #2 failed");
         }
         if (Math::factorial(5) != 120L) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #3 failed");
         }
         if (!Math::is_prime(29L)) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #4 failed");
         }
         if (Math::is_prime(30L)) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #5 failed");
         }
         if (!Math::is_prime(2147483647L)) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #6 failed");
         }
         if (Math::is_prime(9223372036854775807L)) {
-            return false;
+            Assert::fail("TestMath::test_math_integers check #7 failed");
         }
-        return true;
     }
 
-    public static bool test_random() {
+    @Test
+    @Order(404)
+    public static void test_random() {
         Random default_prng = new Random();
         int64 r64 = default_prng.next_int64();
         int32 ri0 = default_prng.next_int();
@@ -164,10 +156,10 @@ public class TestMath {
         int8[] buf = new int8[16];
         default_prng.next_bytes(buf);
         if (ri0 < 0 || ri1 < 0 || ri1 >= 10 || ri2 < 5 || ri2 >= 15 || rd < 0.0 || rd >= 1.0) {
-            return false;
+            Assert::fail("TestMath::test_random check #1 failed");
         }
         if (r64 == 0L && rb && !rb) {
-            return false;
+            Assert::fail("TestMath::test_random check #2 failed");
         }
 
         Random prng = new Random(123456789L);
@@ -176,22 +168,22 @@ public class TestMath {
         while (trial_index < 100) {
             int32 random_int = prng.next_int32();
             if (random_int < 0) {
-                return false;
+                Assert::fail("TestMath::test_random check #3 failed");
             }
 
             int32 bounded_int = prng.next_int32(50);
             if (bounded_int < 0 || bounded_int >= 50) {
-                return false;
+                Assert::fail("TestMath::test_random check #4 failed");
             }
 
             int32 range_int = prng.next_int32(100, 200);
             if (range_int < 100 || range_int >= 200) {
-                return false;
+                Assert::fail("TestMath::test_random check #5 failed");
             }
 
             float64 random_float = prng.next_float64();
             if (random_float < 0.0 || random_float >= 1.0) {
-                return false;
+                Assert::fail("TestMath::test_random check #6 failed");
             }
 
             trial_index = trial_index + 1;
@@ -210,6 +202,6 @@ public class TestMath {
             threw_range = true;
         }
 
-        return threw_bound && threw_range;
+        Assert::is_true(threw_bound && threw_range, "test_math::test_random");
     }
 }

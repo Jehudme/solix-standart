@@ -1,4 +1,6 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.String;
 import solix.core.StringBuilder;
@@ -27,29 +29,8 @@ import solix.core.SecurityException;
 import solix.core.CryptoException;
 import solix.core.ProcessException;
 
+@TestSuite("Core")
 public class TestCore {
-    public static int32 run_all_tests() {
-        if (!TestCore::test_string()) {
-            return 1;
-        }
-        if (!TestCore::test_string_builder()) {
-            return 2;
-        }
-        if (!TestCore::test_optional()) {
-            return 3;
-        }
-        if (!TestCore::test_result()) {
-            return 4;
-        }
-        if (!TestCore::test_primitives()) {
-            return 5;
-        }
-        if (!TestCore::test_exceptions()) {
-            return 6;
-        }
-        return 0;
-    }
-
     private static String supply_fallback() {
         return new String("SuppliedFallback");
     }
@@ -64,7 +45,9 @@ public class TestCore {
         return item != null && item.length() > 3;
     }
 
-    public static bool test_string() {
+    @Test
+    @Order(101)
+    public static void test_string() {
         String s_empty = new String();
         String greeting_str = new String("Hello");
         String s_copy = new String(greeting_str);
@@ -77,13 +60,13 @@ public class TestCore {
         String s_bool = new String(true);
         String s_ch = new String('Z');
         if (!s_empty.is_empty() || !s_copy.equals(s_chars) || !s_slice.equals(new String("ell"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #1 failed");
         }
         if (!s_i32.equals(new String("42")) || !s_i64.equals(new String("99")) || !s_bool.equals(new String("true")) || !s_ch.equals(new String("Z"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #2 failed");
         }
         if (s_f64.length() == 0) {
-            return false;
+            Assert::fail("TestCore::test_string check #3 failed");
         }
 
         String space_str = new String(" ");
@@ -92,50 +75,50 @@ public class TestCore {
         String combined_str = p1 + world_str;
         string plus_lit = greeting_str + "!";
         if (!combined_str.equals(new String("Hello World")) || combined_str.length() != 11 || plus_lit == null) {
-            return false;
+            Assert::fail("TestCore::test_string check #4 failed");
         }
 
         String blank_s = new String("   \t\n ");
         if (!blank_s.is_blank() || blank_s.trim().length() != 0 || blank_s.trim_start().length() != 0 || blank_s.trim_end().length() != 0) {
-            return false;
+            Assert::fail("TestCore::test_string check #5 failed");
         }
         if (!String::format("Hi {}!", 42).equals(new String("Hi 42!"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #6 failed");
         }
         if (greeting_str.index_of('e', -1) != 1) {
-            return false;
+            Assert::fail("TestCore::test_string check #7 failed");
         }
         if (!(new String("café")).reverse().equals(new String("éfac"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #8 failed");
         }
 
         String sample = new String("  Alpha Beta Alpha  ");
         if (sample.char_at(2) != 'A' || !sample.substring(2).starts_with("Alpha") || !sample.substring(2, 5).equals(new String("Alpha"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #9 failed");
         }
         if (!sample.slice(2, 7).equals(new String("Alpha")) || !sample.trim().to_upper().contains("ALPHA")) {
-            return false;
+            Assert::fail("TestCore::test_string check #10 failed");
         }
         if (!sample.trim().ends_with("Alpha") || !sample.contains(new String("Beta"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #11 failed");
         }
         if (sample.index_of(new String("Beta")) < 0 || sample.index_of("Beta") < 0 || sample.index_of(new String("Alpha"), 5) < 0 || sample.index_of("Alpha", 5) < 0) {
-            return false;
+            Assert::fail("TestCore::test_string check #12 failed");
         }
         if (sample.index_of('B') < 0 || sample.index_of('A', 5) < 0 || sample.last_index_of('A') < 0 || sample.last_index_of(new String("Alpha")) < 0 || sample.last_index_of("Alpha") < 0) {
-            return false;
+            Assert::fail("TestCore::test_string check #13 failed");
         }
         if (sample.count(new String("Alpha")) != 2) {
-            return false;
+            Assert::fail("TestCore::test_string check #14 failed");
         }
         if (!sample.trim().replace(new String("Alpha"), new String("Omega")).starts_with("Omega")) {
-            return false;
+            Assert::fail("TestCore::test_string check #15 failed");
         }
         if (!sample.trim().replace("Beta", "Gamma").contains("Gamma")) {
-            return false;
+            Assert::fail("TestCore::test_string check #16 failed");
         }
         if (!sample.trim().replace_first(new String("Alpha"), new String("One")).starts_with("One")) {
-            return false;
+            Assert::fail("TestCore::test_string check #17 failed");
         }
 
         String rep = new String("ab").repeat(3);
@@ -146,10 +129,10 @@ public class TestCore {
         String[] lines = new String("x\ny").lines();
         String joined = String::join(new String("-"), parts);
         if (!rep.equals(new String("ababab")) || !pad_l.equals(new String("007")) || !pad_r.equals(new String("7__")) || !rev.equals(new String("cba"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #18 failed");
         }
         if (parts.length != 3 || lines.length != 2 || !joined.equals(new String("a-b-c"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #19 failed");
         }
 
         String[] fmt_args = new String[2];
@@ -159,7 +142,7 @@ public class TestCore {
         String f_lit = String::format("hi {}", new String("utf8 🚀"));
         String f_obj = String::format(new String("val={}"), 77);
         if (f_arr == null || f_arr.length() == 0 || f_lit == null || f_obj == null) {
-            return false;
+            Assert::fail("TestCore::test_string check #20 failed");
         }
 
         String s_from_i32 = String::from_int32(-12);
@@ -168,10 +151,10 @@ public class TestCore {
         String s_from_b = String::from_bool(false);
         String s_from_any = String::from_any(greeting_str);
         if (s_from_i32.to_int32() != -12 || s_from_i64.to_int64() != 123456L || s_from_f64.to_float64() < 2.4 || s_from_b.to_bool() || s_from_any.length() == 0) {
-            return false;
+            Assert::fail("TestCore::test_string check #21 failed");
         }
         if (String::parse_int(new String("99")) != 99 || String::parse_double(new String("1.25")) < 1.2 || !String::parse_bool(new String("true"))) {
-            return false;
+            Assert::fail("TestCore::test_string check #22 failed");
         }
 
         // Interfaces & comparison operators
@@ -180,19 +163,19 @@ public class TestCore {
         ICloneable<String> cloneable = greeting_str;
         String direct_cloned = greeting_str.clone();
         if (!direct_cloned.equals(greeting_str) || !greeting_str.to_string().equals(greeting_str)) {
-            return false;
+            Assert::fail("TestCore::test_string check #23 failed");
         }
         if (false) {
             String cloned = cloneable.clone();
             if (hashable.hash_code() != greeting_str.hash_code() || !equatable.equals(cloned)) {
-                return false;
+                Assert::fail("TestCore::test_string check #24 failed");
             }
         }
 
         String a_str = new String("apple");
         String b_str = new String("banana");
         if (!(a_str < b_str) || !(a_str <= b_str) || !(b_str > a_str) || !(b_str >= a_str)) {
-            return false;
+            Assert::fail("TestCore::test_string check #25 failed");
         }
 
         // Negative path: invalid int parse
@@ -202,16 +185,18 @@ public class TestCore {
         } catch (NumberFormatException err) {
             parse_threw = true;
         }
-        return parse_threw;
+        Assert::is_true(parse_threw, "test_core::test_string");
     }
 
-    public static bool test_string_builder() {
+    @Test
+    @Order(102)
+    public static void test_string_builder() {
         StringBuilder sb0 = new StringBuilder();
         StringBuilder sb1 = new StringBuilder(new String("Init"));
         StringBuilder sb2 = new StringBuilder("InitStr");
         sb0.ensure_capacity(64);
         if (sb0.capacity() < 64 || sb1.length() != 4 || sb2.length() != 7) {
-            return false;
+            Assert::fail("TestCore::test_string_builder check #1 failed");
         }
 
         StringBuilder builder = new StringBuilder(32);
@@ -233,66 +218,70 @@ public class TestCore {
         builder.remove(0, 1);
         builder.replace('!', '?');
         if (builder.char_at(0) == '\0') {
-            return false;
+            Assert::fail("TestCore::test_string_builder check #2 failed");
         }
         builder.set_char_at(0, 'X');
         builder.reverse();
         String out = builder.to_string();
         if (out.length() == 0) {
-            return false;
+            Assert::fail("TestCore::test_string_builder check #3 failed");
         }
         builder.clear();
-        return builder.length() == 0;
+        Assert::is_true(builder.length() == 0, "test_core::test_string_builder");
     }
 
-    public static bool test_optional() {
+    @Test
+    @Order(103)
+    public static void test_optional() {
         Optional<String> empty_ctor = new Optional<String>();
         Optional<String> val_ctor = new Optional<String>(new String("CtorVal"));
         Optional<String> null_opt = Optional::of_nullable<String>(null);
         Optional<String> empty_opt = Optional::empty<String>();
         if (empty_ctor.is_present() || !val_ctor.has_value() || null_opt.is_present() || !empty_opt.is_empty()) {
-            return false;
+            Assert::fail("TestCore::test_optional check #1 failed");
         }
         String fallback = new String("DefaultValue");
         if (!empty_opt.or_else(fallback).equals(fallback)) {
-            return false;
+            Assert::fail("TestCore::test_optional check #2 failed");
         }
         if (!empty_opt.or_else_get(TestCore::supply_fallback).equals(new String("SuppliedFallback"))) {
-            return false;
+            Assert::fail("TestCore::test_optional check #3 failed");
         }
 
         Optional<String> filled_opt = Optional::of<String>(new String("PresentValue"));
         filled_opt.if_present(TestCore::consume_string);
         Optional<String> filtered = filled_opt.filter(TestCore::is_long_string);
         if (!filtered.is_present() || !filled_opt.get().equals(new String("PresentValue")) || filled_opt.to_string().length() == 0) {
-            return false;
+            Assert::fail("TestCore::test_optional check #4 failed");
         }
-        return true;
     }
 
-    public static bool test_result() {
+    @Test
+    @Order(104)
+    public static void test_result() {
         Result<String, String> def_res = new Result<String, String>();
         Result<String, String> success_result = Result::ok<String, String>(new String("SuccessData"));
         if (!success_result.is_ok() || success_result.is_err() || def_res.is_ok()) {
-            return false;
+            Assert::fail("TestCore::test_result check #1 failed");
         }
         if (!success_result.unwrap().equals(new String("SuccessData")) || !success_result.unwrap_or(new String("fb")).equals(new String("SuccessData"))) {
-            return false;
+            Assert::fail("TestCore::test_result check #2 failed");
         }
 
         Result<String, String> failure_result = Result::err<String, String>(new String("ErrorNotice"));
         if (!failure_result.is_err() || !failure_result.unwrap_err().equals(new String("ErrorNotice"))) {
-            return false;
+            Assert::fail("TestCore::test_result check #3 failed");
         }
         if (!failure_result.unwrap_or(new String("fb")).equals(new String("fb")) || failure_result.to_string().length() == 0) {
-            return false;
+            Assert::fail("TestCore::test_result check #4 failed");
         }
-        return true;
     }
 
-    public static bool test_primitives() {
+    @Test
+    @Order(105)
+    public static void test_primitives() {
         if (Primitives::bit_count32(0x0000000F) != 4 || Primitives::count_leading_zeros32(1) != 31 || Primitives::count_trailing_zeros32(8) != 3) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #1 failed");
         }
         int32 rev32 = Primitives::reverse_bytes32(0x12345678);
         int32 rotl32 = Primitives::rotate_left32(1, 4);
@@ -300,20 +289,20 @@ public class TestCore {
         int32 hob = Primitives::highest_one_bit32(10);
         int32 lob = Primitives::lowest_one_bit32(10);
         if (rev32 == 0 || rotl32 != 16 || rotr32 != 1 || hob != 8 || lob != 2) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #2 failed");
         }
         if (!Primitives::is_power_of_two32(16) || Primitives::next_power_of_two32(9) != 16) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #3 failed");
         }
 
         if (Primitives::count_leading_zeros64(1L) != 63 || Primitives::count_trailing_zeros64(8L) != 3 || Primitives::bit_count64(15L) != 4) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #4 failed");
         }
         int64 rev64 = Primitives::reverse_bytes64(0x0102030405060708L);
         int64 rotl64 = Primitives::rotate_left64(1L, 8);
         int64 rotr64 = Primitives::rotate_right64(256L, 8);
         if (rev64 == 0L || rotl64 != 256L || rotr64 != 1L || !Primitives::is_power_of_two64(64L)) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #5 failed");
         }
 
         float64 nan_v = Primitives::nan();
@@ -322,10 +311,10 @@ public class TestCore {
         float64 min_d = Primitives::min_double();
         float64 max_d = Primitives::max_double();
         if (!Primitives::is_nan(nan_v) || !Primitives::is_infinite(pinf) || !Primitives::is_infinite(ninf) || !Primitives::is_finite(1.0)) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #6 failed");
         }
         if (min_d <= 0.0 || max_d <= 0.0) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #7 failed");
         }
         int32 f_bits = Primitives::float_to_raw_bits(1.0);
         float64 f_rt = Primitives::raw_bits_to_float(f_bits);
@@ -333,28 +322,29 @@ public class TestCore {
         float64 d_rt = Primitives::raw_bits_to_double(d_bits);
         int32 h_any = Primitives::hash_any(new String("hashme"));
         if (f_rt < 0.9 || d_rt < 2.4 || h_any == 0 && false) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #8 failed");
         }
 
         if (!Primitives::is_digit('5') || !Primitives::is_letter('A') || !Primitives::is_whitespace(' ')) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #9 failed");
         }
         if (!Primitives::is_upper_case('Z') || !Primitives::is_lower_case('z')) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #10 failed");
         }
         if (Primitives::to_upper_case('a') != 'A' || Primitives::to_lower_case('A') != 'a') {
-            return false;
+            Assert::fail("TestCore::test_primitives check #11 failed");
         }
         if (Primitives::hash_any<string>("abc") != Primitives::hash_any<string>("abc")) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #12 failed");
         }
         if ((new Optional<String>(null)).is_present()) {
-            return false;
+            Assert::fail("TestCore::test_primitives check #13 failed");
         }
-        return true;
     }
 
-    public static bool test_exceptions() {
+    @Test
+    @Order(106)
+    public static void test_exceptions() {
         Exception cause = new Exception("root cause");
         String msg_obj = new String("msg");
         String param_obj = new String("param");
@@ -470,10 +460,10 @@ public class TestCore {
         } catch (IllegalArgumentException caught_exception) {
             exception_caught = true;
             if (caught_exception.parameter_name != "test_param") {
-                return false;
+                Assert::fail("TestCore::test_exceptions check #1 failed");
             }
         }
-        return exception_caught
+        Assert::is_true(exception_caught
             && iae0 != null && iae1 != null && iae2 != null && iae3 != null && iae4 != null && iae5 != null
             && ane0 != null && ane1 != null && ane2 != null && ane3 != null
             && aor0 != null && aor1 != null && aor2 != null && aor3 != null
@@ -490,6 +480,6 @@ public class TestCore {
             && nse0 != null && nse1 != null && nse2 != null && nse3 != null && nse4 != null
             && se0 != null && se1 != null && se2 != null && se3 != null && se4 != null
             && ce0 != null && ce1 != null && ce2 != null && ce3 != null && ce4 != null
-            && pe0 != null && pe1 != null && pe2 != null && pe3 != null && pe4 != null;
+            && pe0 != null && pe1 != null && pe2 != null && pe3 != null && pe4 != null, "test_core::test_exceptions");
     }
 }

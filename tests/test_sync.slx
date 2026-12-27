@@ -1,4 +1,6 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.Exception;
 import solix.core.InvalidOperationException;
@@ -11,6 +13,7 @@ import solix.sync.OnceLock;
 import solix.sync.Semaphore;
 import solix.sync.ThreadPool;
 
+@TestSuite("Sync")
 public class TestSync {
     private static Atomic<int32> pool_sum = new Atomic<int32>(0);
     private static Atomic<int32> sem_active = new Atomic<int32>(0);
@@ -20,21 +23,23 @@ public class TestSync {
     private static Atomic<int32> once_lock_init_count = new Atomic<int32>(0);
     private static Atomic<int32> pool_error_count = new Atomic<int32>(0);
 
-    public static int32 test_channel_bounded_mpmc_and_close() {
+    @Test
+    @Order(1101)
+    public static void test_channel_bounded_mpmc_and_close() {
         Channel<int32> ch = new Channel<int32>(2);
         if (!ch.try_send(10) || !ch.try_send(20) || ch.try_send(30)) {
             Console::println("FAIL: Channel bounded try_send");
-            return 1;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #1 failed");
         }
         Optional<int32> first = ch.try_recv();
         if (!first.is_present() || first.get() != 10) {
             Console::println("FAIL: Channel try_recv");
-            return 2;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #2 failed");
         }
         Optional<int32> second = ch.recv();
         if (!second.is_present() || second.get() != 20) {
             Console::println("FAIL: Channel recv");
-            return 3;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #3 failed");
         }
 
         Atomic<int32> total_received = new Atomic<int32>(0);
@@ -84,7 +89,7 @@ public class TestSync {
         // 4 * (50 * 51 / 2) = 4 * 1275 = 5100
         if (total_received.load() != 5100 || !ch.is_closed()) {
             Console::println("FAIL: Channel MPMC sum mismatch: " + total_received.load());
-            return 4;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #4 failed");
         }
 
         bool send_after_close_threw = false;
@@ -95,25 +100,26 @@ public class TestSync {
         }
         if (!send_after_close_threw) {
             Console::println("FAIL: Channel send after close should throw");
-            return 5;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #5 failed");
         }
 
         Channel<int32> unbounded = new Channel<int32>();
         unbounded.send(42);
         if (unbounded.size() != 1) {
             Console::println("FAIL: Unbounded Channel size mismatch");
-            return 6;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #6 failed");
         }
         Optional<int32> u_val = unbounded.try_recv();
         if (!u_val.is_present() || u_val.get() != 42 || unbounded.size() != 0) {
             Console::println("FAIL: Unbounded Channel try_recv mismatch");
-            return 7;
+            Assert::fail("TestSync::test_channel_bounded_mpmc_and_close check #7 failed");
         }
         unbounded.close();
-        return 0;
     }
 
-    public static int32 test_thread_pool_submit_and_shutdown() {
+    @Test
+    @Order(1102)
+    public static void test_thread_pool_submit_and_shutdown() {
         TestSync::pool_sum.store(0);
         ThreadPool pool = new ThreadPool(4);
         int32 idx = 0;
@@ -127,7 +133,7 @@ public class TestSync {
         pool.await_termination();
         if (TestSync::pool_sum.load() != 200 || !pool.is_shutdown() || !pool.is_terminated()) {
             Console::println("FAIL: ThreadPool sum=" + TestSync::pool_sum.load());
-            return 1;
+            Assert::fail("TestSync::test_thread_pool_submit_and_shutdown check #1 failed");
         }
 
         bool submit_after_shutdown_threw = false;
@@ -138,7 +144,7 @@ public class TestSync {
         }
         if (!submit_after_shutdown_threw) {
             Console::println("FAIL: ThreadPool submit after shutdown should throw");
-            return 2;
+            Assert::fail("TestSync::test_thread_pool_submit_and_shutdown check #2 failed");
         }
 
         ThreadPool fast_pool = new ThreadPool(2);
@@ -146,19 +152,20 @@ public class TestSync {
         fast_pool.await_termination();
         if (!fast_pool.is_terminated()) {
             Console::println("FAIL: ThreadPool shutdown_now did not terminate");
-            return 3;
+            Assert::fail("TestSync::test_thread_pool_submit_and_shutdown check #3 failed");
         }
 
         ThreadPool default_pool = new ThreadPool();
         default_pool.shutdown();
         if (!default_pool.await_termination(1000L) || !default_pool.is_terminated()) {
             Console::println("FAIL: Default ThreadPool await_termination(timeout) failed");
-            return 4;
+            Assert::fail("TestSync::test_thread_pool_submit_and_shutdown check #4 failed");
         }
-        return 0;
     }
 
-    public static int32 test_thread_pool_exception_isolation_and_bounded_timeout() {
+    @Test
+    @Order(1103)
+    public static void test_thread_pool_exception_isolation_and_bounded_timeout() {
         TestSync::pool_error_count.store(0);
         TestSync::pool_sum.store(0);
         ThreadPool pool = new ThreadPool(2);
@@ -178,11 +185,11 @@ public class TestSync {
         pool.shutdown();
         if (!pool.await_termination(2000L) || !pool.is_terminated()) {
             Console::println("FAIL: ThreadPool failed to terminate after task exceptions");
-            return 1;
+            Assert::fail("TestSync::test_thread_pool_exception_isolation_and_bounded_timeout check #1 failed");
         }
         if (TestSync::pool_error_count.load() != 2 || TestSync::pool_sum.load() != 10) {
             Console::println("FAIL: ThreadPool error_count=" + TestSync::pool_error_count.load() + " sum=" + TestSync::pool_sum.load());
-            return 2;
+            Assert::fail("TestSync::test_thread_pool_exception_isolation_and_bounded_timeout check #2 failed");
         }
 
         ThreadPool slow_pool = new ThreadPool(1);
@@ -192,31 +199,32 @@ public class TestSync {
         slow_pool.shutdown();
         if (slow_pool.await_termination(20L)) {
             Console::println("FAIL: ThreadPool await_termination(20L) should time out");
-            return 3;
+            Assert::fail("TestSync::test_thread_pool_exception_isolation_and_bounded_timeout check #3 failed");
         }
         if (!slow_pool.await_termination(2000L) || !slow_pool.is_terminated()) {
             Console::println("FAIL: ThreadPool await_termination(2000L) after timeout failed");
-            return 4;
+            Assert::fail("TestSync::test_thread_pool_exception_isolation_and_bounded_timeout check #4 failed");
         }
-        return 0;
     }
 
-    public static int32 test_semaphore_permits_and_timeout() {
+    @Test
+    @Order(1104)
+    public static void test_semaphore_permits_and_timeout() {
         TestSync::sem_active.store(0);
         TestSync::sem_max_active.store(0);
         Semaphore sem = new Semaphore(2);
         if (!sem.try_acquire() || !sem.try_acquire() || sem.try_acquire()) {
             Console::println("FAIL: Semaphore try_acquire");
-            return 1;
+            Assert::fail("TestSync::test_semaphore_permits_and_timeout check #1 failed");
         }
         if (sem.try_acquire_for(5L)) {
             Console::println("FAIL: Semaphore try_acquire_for should time out");
-            return 2;
+            Assert::fail("TestSync::test_semaphore_permits_and_timeout check #2 failed");
         }
         sem.release(2);
         if (sem.available_permits() != 2) {
             Console::println("FAIL: Semaphore available_permits");
-            return 3;
+            Assert::fail("TestSync::test_semaphore_permits_and_timeout check #3 failed");
         }
 
         Thread[] workers = new Thread[4];
@@ -247,12 +255,13 @@ public class TestSync {
         }
         if (TestSync::sem_max_active.load() > 2 || sem.available_permits() != 2) {
             Console::println("FAIL: Semaphore concurrency limit exceeded: " + TestSync::sem_max_active.load());
-            return 4;
+            Assert::fail("TestSync::test_semaphore_permits_and_timeout check #4 failed");
         }
-        return 0;
     }
 
-    public static int32 test_barrier_reusable_phases() {
+    @Test
+    @Order(1105)
+    public static void test_barrier_reusable_phases() {
         TestSync::barrier_phase_sum.store(0);
         Barrier bar = new Barrier(4);
         Thread[] workers = new Thread[4];
@@ -276,12 +285,13 @@ public class TestSync {
         }
         if (TestSync::barrier_phase_sum.load() != 444) {
             Console::println("FAIL: Barrier sum=" + TestSync::barrier_phase_sum.load());
-            return 1;
+            Assert::fail("TestSync::test_barrier_reusable_phases check #1 failed");
         }
-        return 0;
     }
 
-    public static int32 test_once_and_once_lock() {
+    @Test
+    @Order(1106)
+    public static void test_once_and_once_lock() {
         TestSync::once_count.store(0);
         TestSync::once_lock_init_count.store(0);
         Once once = new Once();
@@ -321,25 +331,7 @@ public class TestSync {
             || lock_cell.set(999))
         {
             Console::println("FAIL: Once / OnceLock checks");
-            return 1;
+            Assert::fail("TestSync::test_once_and_once_lock check #1 failed");
         }
-        return 0;
-    }
-
-    public static int32 run_all_tests() {
-        int32 res = TestSync::test_channel_bounded_mpmc_and_close();
-        if (res != 0) { return 10 + res; }
-        res = TestSync::test_thread_pool_submit_and_shutdown();
-        if (res != 0) { return 20 + res; }
-        res = TestSync::test_thread_pool_exception_isolation_and_bounded_timeout();
-        if (res != 0) { return 25 + res; }
-        res = TestSync::test_semaphore_permits_and_timeout();
-        if (res != 0) { return 30 + res; }
-        res = TestSync::test_barrier_reusable_phases();
-        if (res != 0) { return 40 + res; }
-        res = TestSync::test_once_and_once_lock();
-        if (res != 0) { return 50 + res; }
-        Console::println("All solix.sync tests PASSED.");
-        return 0;
     }
 }

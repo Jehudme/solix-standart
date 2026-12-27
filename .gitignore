@@ -1,4 +1,6 @@
-/build/
+build/
 /target/
+tests/solix.lock
 *.slxb
 *.slxarc
+*.slxp

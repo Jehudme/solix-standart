@@ -1,4 +1,6 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.String;
 import solix.core.Exception;
@@ -8,60 +10,51 @@ import solix.json.JsonException;
 import solix.json.JsonObject;
 import solix.json.JsonValue;
 
+@TestSuite("JSON")
 public class TestJson {
-    public static int32 run_all_tests() {
-        if (!TestJson::test_pointer_escaping_null_vs_empty_and_unescaping()) {
-            return 1;
-        }
-        if (!TestJson::test_dom_predicates_and_builders()) {
-            return 2;
-        }
-        if (!TestJson::test_full_json_api_and_errors()) {
-            return 3;
-        }
-        return 0;
-    }
-
-    public static bool test_pointer_escaping_null_vs_empty_and_unescaping() {
+    @Test
+    @Order(801)
+    public static void test_pointer_escaping_null_vs_empty_and_unescaping() {
         String payload = new String("{\"a/b\": \"line1\\n\\\"line2\\\"\", \"tilde~key\": 99, \"empty\": \"\", \"nil\": null, \"ok\": true, \"num\": 3.5, \"arr\": [10, 20]}");
         JsonValue doc = JsonValue::parse(payload);
 
         JsonValue slash_val = doc.get("a/b");
         if (slash_val == null || !slash_val.is_string()) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #1 failed");
         }
         if (!slash_val.as_string().equals(new String("line1\n\"line2\""))) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #2 failed");
         }
 
         JsonValue tilde_val = doc.get("tilde~key");
         if (tilde_val == null || !tilde_val.is_number() || tilde_val.as_int64() != 99L) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #3 failed");
         }
 
         // Empty string JSON value must NOT be confused with missing key or null
         JsonValue empty_val = doc.get("empty");
         if (empty_val == null || empty_val.is_null() || !empty_val.is_string()) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #4 failed");
         }
         if (!empty_val.as_string().is_empty()) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #5 failed");
         }
 
         JsonValue null_val = doc.get("nil");
         if (null_val == null || !null_val.is_null() || null_val.is_string()) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #6 failed");
         }
 
         JsonValue missing_val = doc.get("does_not_exist");
         if (missing_val != null) {
-            return false;
+            Assert::fail("TestJson::test_pointer_escaping_null_vs_empty_and_unescaping check #7 failed");
         }
 
-        return true;
     }
 
-    public static bool test_dom_predicates_and_builders() {
+    @Test
+    @Order(802)
+    public static void test_dom_predicates_and_builders() {
         JsonObject nested = new JsonObject()
             .set("item/name", "escaped \"value\"")
             .set("count", 42)
@@ -79,37 +72,37 @@ public class TestJson {
 
         JsonValue parsed = root_builder.to_json_value();
         if (!parsed.is_object() || parsed.size() != 2 || !parsed.has("items")) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #1 failed");
         }
         if (!parsed.get_string_or("empty_text", "fallback").is_empty()) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #2 failed");
         }
         if (!parsed.get_string_or("absent", "fallback").equals(new String("fallback"))) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #3 failed");
         }
 
         JsonValue items_node = parsed.get("items");
         if (items_node == null || !items_node.is_array() || items_node.size() != 2) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #4 failed");
         }
         JsonValue nested_node = items_node.get(1);
         if (nested_node == null || !nested_node.is_object()) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #5 failed");
         }
         if (!nested_node.get_string_or("item/name", "").equals(new String("escaped \"value\""))) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #6 failed");
         }
         if (nested_node.get_int64_or("count", 0L) != 42L) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #7 failed");
         }
         if (nested_node.get_float64_or("ratio", 0.0) < 1.4 || nested_node.get_float64_or("ratio", 0.0) > 1.6) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #8 failed");
         }
         if (!nested_node.get_bool_or("active", false)) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #9 failed");
         }
         if (parsed.keys().length != 2) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #10 failed");
         }
 
         JsonObject non_finite = new JsonObject()
@@ -117,34 +110,35 @@ public class TestJson {
             .set("inf_val", Primitives::POSITIVE_INFINITY);
         JsonValue nf_parsed = non_finite.to_json_value();
         if (!nf_parsed.get("nan_val").is_null() || !nf_parsed.get("inf_val").is_null()) {
-            return false;
+            Assert::fail("TestJson::test_dom_predicates_and_builders check #11 failed");
         }
 
-        return true;
     }
 
-    public static bool test_full_json_api_and_errors() {
+    @Test
+    @Order(803)
+    public static void test_full_json_api_and_errors() {
         JsonException je1 = new JsonException();
         JsonException je2 = new JsonException("bad json");
         JsonException je3 = new JsonException(new String("bad json obj"));
         if (je1 == null || je2 == null || je3 == null) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #1 failed");
         }
 
         JsonValue v_str = new JsonValue("{\"flag\": true, \"num\": 2.5, \"name\": \"solix\"}");
         JsonValue v_obj = new JsonValue(new String("[1, 2, 3]"));
         JsonValue v_parsed = JsonValue::parse("{\"a\": {\"b\": \"hello\"}}");
         if (!v_str.is_object() || !v_obj.is_array() || !v_parsed.has(new String("a"))) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #2 failed");
         }
 
         JsonValue flag_node = v_str.get(new String("flag"));
         JsonValue num_node = v_str.get("num");
         if (!flag_node.is_bool() || !flag_node.is_boolean() || !flag_node.as_bool() || !flag_node.as_boolean()) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #3 failed");
         }
         if (num_node.as_float64() < 2.4 || num_node.as_float64() > 2.6) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #4 failed");
         }
 
         String s_compact = v_str.stringify();
@@ -154,7 +148,7 @@ public class TestJson {
         String def_s = v_str.get_string_or(new String("missing"), new String("fb"));
         String enc = JsonValue::encode_json_string("hi\"");
         if (s_compact.length() == 0 || s_pretty.length() == 0 || q1 == null || q2 == null || !def_s.equals(new String("fb")) || enc.length() == 0) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #5 failed");
         }
 
         JsonObject sub_obj = new JsonObject();
@@ -164,13 +158,13 @@ public class TestJson {
         JsonObject outer = new JsonObject();
         outer.set("sub", sub_obj);
         if (outer.size() != 1 || !outer.has("sub") || outer.get("sub") == null) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #6 failed");
         }
         String o_s1 = outer.stringify();
         String o_s2 = outer.stringify(true);
         outer.remove("sub");
         if (outer.size() != 0 || o_s1.length() == 0 || o_s2.length() == 0) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #7 failed");
         }
 
         JsonArray inner_arr = new JsonArray();
@@ -185,13 +179,13 @@ public class TestJson {
         arr.add(inner_arr);
         arr.add_null();
         if (arr.size() != 8 || arr.get(0) == null) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #8 failed");
         }
         String a_s1 = arr.stringify();
         String a_s2 = arr.stringify(true);
         JsonValue a_val = arr.to_json_value();
         if (!a_val.is_array() || a_s1.length() == 0 || a_s2.length() == 0) {
-            return false;
+            Assert::fail("TestJson::test_full_json_api_and_errors check #9 failed");
         }
 
         bool threw = false;
@@ -201,6 +195,6 @@ public class TestJson {
         } catch (JsonException err) {
             threw = true;
         }
-        return threw;
+        Assert::is_true(threw, "test_json::test_full_json_api_and_errors");
     }
 }

@@ -1,4 +1,6 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.String;
 import solix.collections.HashMap;
@@ -9,48 +11,30 @@ import solix.net.TcpListener;
 import solix.net.TcpStream;
 import solix.net.UdpSocket;
 
+@TestSuite("Net")
 public class TestNet {
-    public static int32 run_all_tests() {
-        if (!TestNet::test_utf8_byte_conversion()) {
-            return 1;
-        }
-        if (!TestNet::test_http_scheme_validation()) {
-            return 2;
-        }
-        if (!TestNet::test_tcp_stream_utf8_and_raii_cleanup()) {
-            return 3;
-        }
-        if (!TestNet::test_http_client_and_response()) {
-            return 4;
-        }
-        if (!TestNet::test_udp_socket()) {
-            return 5;
-        }
-        if (!TestNet::test_network_exception_and_raw_handles()) {
-            return 6;
-        }
-        return 0;
-    }
-
-    public static bool test_utf8_byte_conversion() {
+    @Test
+    @Order(901)
+    public static void test_utf8_byte_conversion() {
         String sample = new String("café 🚀 日本語");
         int8[] encoded = sample.to_utf8_bytes();
         // UTF-8 bytes of "café 🚀 日本語" = 3 + 2 + 1 + 4 + 1 + 9 = 20 bytes
         if (encoded.length != 20) {
-            return false;
+            Assert::fail("TestNet::test_utf8_byte_conversion check #1 failed");
         }
         String roundtrip = String::from_utf8_bytes(encoded);
         if (!roundtrip.equals(sample)) {
-            return false;
+            Assert::fail("TestNet::test_utf8_byte_conversion check #2 failed");
         }
         String sliced = String::from_utf8_bytes(encoded, 3, 2);
         if (!sliced.equals(new String("é"))) {
-            return false;
+            Assert::fail("TestNet::test_utf8_byte_conversion check #3 failed");
         }
-        return true;
     }
 
-    public static bool test_http_scheme_validation() {
+    @Test
+    @Order(902)
+    public static void test_http_scheme_validation() {
         bool caught_https = false;
         try {
             HttpClient::get("https://example.com/status");
@@ -61,7 +45,7 @@ public class TestNet {
             }
         }
         if (!caught_https) {
-            return false;
+            Assert::fail("TestNet::test_http_scheme_validation check #1 failed");
         }
 
         bool caught_ftp = false;
@@ -70,7 +54,7 @@ public class TestNet {
         } catch (NetworkException err) {
             caught_ftp = true;
         }
-        return caught_ftp;
+        Assert::is_true(caught_ftp, "test_net::test_http_scheme_validation");
     }
 
     private static void send_utf8_in_scoped_stream(string endpoint, string payload) {
@@ -79,7 +63,9 @@ public class TestNet {
         // Intentionally do NOT call client.close(); ~TcpStream() closes the OS handle on scope exit.
     }
 
-    public static bool test_tcp_stream_utf8_and_raii_cleanup() {
+    @Test
+    @Order(903)
+    public static void test_tcp_stream_utf8_and_raii_cleanup() {
         TcpListener listener = null;
         int32 bound_port = 0;
         for (int32 candidate_port = 28400; candidate_port < 28460; candidate_port = candidate_port + 1) {
@@ -92,7 +78,7 @@ public class TestNet {
             }
         }
         if (listener == null || bound_port == 0) {
-            return false;
+            Assert::fail("TestNet::test_tcp_stream_utf8_and_raii_cleanup check #1 failed");
         }
 
         string expected_text = "café 🚀 日本語";
@@ -107,24 +93,26 @@ public class TestNet {
         listener.close();
 
         if (!received.equals(new String(expected_text))) {
-            return false;
+            Assert::fail("TestNet::test_tcp_stream_utf8_and_raii_cleanup check #2 failed");
         }
         // Because ~TcpStream() closed `client` on exit from `send_utf8_in_scoped_stream`,
         // reading again must observe EOF immediately rather than timing out.
-        return eof_probe.length == 0;
+        Assert::is_true(eof_probe.length == 0, "test_net::test_tcp_stream_utf8_and_raii_cleanup");
     }
 
-    public static bool test_http_client_and_response() {
+    @Test
+    @Order(904)
+    public static void test_http_client_and_response() {
         HashMap<String, String> headers = new HashMap<String, String>();
         headers.put(new String("content-type"), new String("application/json"));
         HttpResponse resp = new HttpResponse(200, new String("OK"), headers, new String("{}"));
         if (!resp.is_ok()) {
-            return false;
+            Assert::fail("TestNet::test_http_client_and_response check #1 failed");
         }
         String h1 = resp.get_header("Content-Type");
         String h2 = resp.get_header(new String("Content-Type"));
         if (h1 == null || h2 == null || !h1.equals(new String("application/json"))) {
-            return false;
+            Assert::fail("TestNet::test_http_client_and_response check #2 failed");
         }
 
         int32 caught_count = 0;
@@ -140,10 +128,12 @@ public class TestNet {
         try { HttpClient::request("GET", "https://example.com"); } catch (NetworkException err) { caught_count = caught_count + 1; }
         try { HttpClient::request("POST", "https://example.com", "{}"); } catch (NetworkException err) { caught_count = caught_count + 1; }
         try { HttpClient::request(new String("POST"), new String("https://example.com"), new String("{}"), headers); } catch (NetworkException err) { caught_count = caught_count + 1; }
-        return caught_count == 12;
+        Assert::is_true(caught_count == 12, "test_net::test_http_client_and_response");
     }
 
-    public static bool test_udp_socket() {
+    @Test
+    @Order(905)
+    public static void test_udp_socket() {
         UdpSocket sock = null;
         int32 bound_port = 0;
         for (int32 candidate_port = 28500; candidate_port < 28560; candidate_port = candidate_port + 1) {
@@ -156,7 +146,7 @@ public class TestNet {
             }
         }
         if (sock == null || bound_port == 0) {
-            return false;
+            Assert::fail("TestNet::test_udp_socket check #1 failed");
         }
         sock.set_read_timeout(1500);
         sock.set_write_timeout(1500);
@@ -173,15 +163,17 @@ public class TestNet {
 
         UdpSocket sock2 = UdpSocket::bind(new String("127.0.0.1:0"));
         sock2.close();
-        return sent1 == 3 && sent2 == 3 && got1.length == 3 && got2.length == 3;
+        Assert::is_true(sent1 == 3 && sent2 == 3 && got1.length == 3 && got2.length == 3, "test_net::test_udp_socket");
     }
 
-    public static bool test_network_exception_and_raw_handles() {
+    @Test
+    @Order(906)
+    public static void test_network_exception_and_raw_handles() {
         NetworkException ne1 = new NetworkException();
         NetworkException ne2 = new NetworkException("net err");
         NetworkException ne3 = new NetworkException(new String("net err obj"));
         if (ne1 == null || ne2 == null || ne3 == null) {
-            return false;
+            Assert::fail("TestNet::test_network_exception_and_raw_handles check #1 failed");
         }
         if (false) {
             TcpListener raw_l = new TcpListener(-1L);
@@ -201,6 +193,5 @@ public class TestNet {
             s2.close();
             raw_u.close();
         }
-        return true;
     }
 }

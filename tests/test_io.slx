@@ -1,4 +1,6 @@
-package solix.tests;
+package solix_tests;
+
+import solix_test.*;
 
 import solix.core.String;
 import solix.core.Exception;
@@ -19,40 +21,24 @@ import solix.io.SeekOrigin;
 import solix.io.StreamReader;
 import solix.io.StreamWriter;
 
+@TestSuite("IO")
 public class TestIo {
-    public static int32 run_all_tests() {
-        if (!TestIo::test_memory_stream()) {
-            return 1;
-        }
-        if (!TestIo::test_path()) {
-            return 2;
-        }
-        if (!TestIo::test_file_and_directory()) {
-            return 3;
-        }
-        if (!TestIo::test_file_stream_and_readers_writers()) {
-            return 4;
-        }
-        if (!TestIo::test_console_and_resource()) {
-            return 5;
-        }
-        return 0;
-    }
-
-    public static bool test_memory_stream() {
+    @Test
+    @Order(301)
+    public static void test_memory_stream() {
         MemoryStream empty_ms = new MemoryStream();
         int8[] seed = new int8[2];
         seed[0] = (int8)88;
         seed[1] = (int8)89;
         MemoryStream seeded_ms = new MemoryStream(seed);
         if (empty_ms.length() != 0L || seeded_ms.length() != 2L) {
-            return false;
+            Assert::fail("TestIo::test_memory_stream check #1 failed");
         }
 
         MemoryStream memory_stream = new MemoryStream(64);
         IStream iface_stream = memory_stream;
         if (!iface_stream.can_read() || !iface_stream.can_write() || !iface_stream.can_seek()) {
-            return false;
+            Assert::fail("TestIo::test_memory_stream check #2 failed");
         }
         memory_stream.write_byte(65);
         memory_stream.write_byte(66);
@@ -64,20 +50,20 @@ public class TestIo {
         memory_stream.flush();
 
         if (memory_stream.length() != 5L || memory_stream.position() != 5L) {
-            return false;
+            Assert::fail("TestIo::test_memory_stream check #3 failed");
         }
 
         memory_stream.seek(0L, SeekOrigin::BEGIN);
         if (memory_stream.read_byte() != 65 || memory_stream.read_byte() != 66 || memory_stream.read_byte() != 67) {
-            return false;
+            Assert::fail("TestIo::test_memory_stream check #4 failed");
         }
         int8[] read_buf = new int8[2];
         int32 n_read = memory_stream.read(read_buf, 0, 2);
         if (n_read != 2 || read_buf[0] != (int8)68 || read_buf[1] != (int8)69) {
-            return false;
+            Assert::fail("TestIo::test_memory_stream check #5 failed");
         }
         if (memory_stream.read_byte() != -1) {
-            return false;
+            Assert::fail("TestIo::test_memory_stream check #6 failed");
         }
 
         int8[] all_bytes = memory_stream.to_array();
@@ -88,10 +74,12 @@ public class TestIo {
         seeded_ms.close();
         empty_ms.close();
 
-        return all_bytes.length == 5 && cr && cw && cs;
+        Assert::is_true(all_bytes.length == 5 && cr && cw && cs, "test_io::test_memory_stream");
     }
 
-    public static bool test_path() {
+    @Test
+    @Order(302)
+    public static void test_path() {
         Path empty_p = new Path();
         Path str_p = new Path(new String("/var/log"));
         char[] ch_arr = new String("app.log").to_chars();
@@ -102,60 +90,61 @@ public class TestIo {
         Path combined_p = root_path / char_p;
 
         if (combined_path != combined_str || !(combined_path == combined_str) || combined_p == empty_p || str_p != root_path) {
-            return false;
+            Assert::fail("TestIo::test_path check #1 failed");
         }
         if (combined_path.value().length() == 0 || !combined_path.is_absolute_path() || combined_path.is_resource()) {
-            return false;
+            Assert::fail("TestIo::test_path check #2 failed");
         }
         if (!combined_path.parent().value().equals(new String("/var/log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #3 failed");
         }
         if (!combined_path.filename().value().equals(new String("solix.log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #4 failed");
         }
         if (!combined_path.extension().equals(new String(".log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #5 failed");
         }
         if (!combined_path.filename_without_extension().equals(new String("solix"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #6 failed");
         }
         if (combined_path.normalized().value().length() == 0) {
-            return false;
+            Assert::fail("TestIo::test_path check #7 failed");
         }
 
         String combined_text = combined_path.to_string();
         if (!combined_text.equals(new String("/var/log/solix.log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #8 failed");
         }
         if (!Path::get_directory_name(combined_text).equals(new String("/var/log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #9 failed");
         }
         if (!Path::get_file_name(combined_text).equals(new String("solix.log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #10 failed");
         }
         if (!Path::get_extension(combined_text).equals(new String(".log"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #11 failed");
         }
         if (!Path::get_file_name_without_extension(combined_text).equals(new String("solix"))) {
-            return false;
+            Assert::fail("TestIo::test_path check #12 failed");
         }
         if (!Path::is_absolute(combined_text)) {
-            return false;
+            Assert::fail("TestIo::test_path check #13 failed");
         }
         if (Path::normalize(new String("/var/log/../log/solix.log")).length() == 0) {
-            return false;
+            Assert::fail("TestIo::test_path check #14 failed");
         }
 
         Path joined = Path::join("/var", "log", "solix.log");
         String comb2 = Path::combine("/var/log", "solix.log");
         String res_p = Path::to_resource_path(new String("config.json"));
         if (joined.value().length() == 0 || comb2.length() == 0 || !Path::is_resource_path(res_p)) {
-            return false;
+            Assert::fail("TestIo::test_path check #15 failed");
         }
-        return true;
     }
 
-    public static bool test_file_and_directory() {
+    @Test
+    @Order(303)
+    public static void test_file_and_directory() {
         String temporary_root = Path::get_temp_path();
         String test_folder = Path::combine(temporary_root, new String("solix_test_dir_2026"));
         string test_folder_str = test_folder.data;
@@ -168,7 +157,7 @@ public class TestIo {
         Directory::create_directory(test_folder);
         Directory::create_directory(test_sub.data);
         if (!Directory::exists(test_folder) || !Directory::exists(test_folder_str)) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #1 failed");
         }
 
         String cwd = Directory::get_current_directory();
@@ -181,14 +170,14 @@ public class TestIo {
         File::append_all_text(copy_file.data, "LineB\n");
 
         if (!File::exists(test_file) || !File::exists(test_file_str) || !File::exists(test_file, false)) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #2 failed");
         }
         if (File::is_mount_path(test_file)) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #3 failed");
         }
         String resolved_mount = File::resolve_mount_path(test_file, false);
         if (resolved_mount == null) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #4 failed");
         }
 
         String content_read = File::read_all_text(test_file);
@@ -200,16 +189,16 @@ public class TestIo {
         List<String> lines_str = File::read_all_lines(test_file_str);
         List<String> lines_m = File::read_all_lines(test_file, false);
         if (!content_read.equals(content_str) || !content_read.equals(content_m)) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #5 failed");
         }
         if (bytes_obj.length == 0 || bytes_obj.length != bytes_str.length || lines_obj.size() < 2 || lines_str.size() < 2 || lines_m.size() < 2) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #6 failed");
         }
         if (File::get_size(test_file) <= 0L || File::get_size(test_file_str) <= 0L) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #7 failed");
         }
         if (File::get_last_modified_time(test_file) <= 0L || File::get_last_modified_time(test_file_str) <= 0L) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #8 failed");
         }
 
         File::copy(test_file, move_file);
@@ -222,7 +211,7 @@ public class TestIo {
         List<String> dirs_in_dir = Directory::list_directories(test_folder);
         List<String> dirs_in_dir_str = Directory::list_directories(test_folder_str);
         if (files_in_dir.size() == 0 || files_in_dir_str.size() == 0 || dirs_in_dir.size() == 0 || dirs_in_dir_str.size() == 0) {
-            return false;
+            Assert::fail("TestIo::test_file_and_directory check #9 failed");
         }
 
         File::delete(move_file.data);
@@ -232,17 +221,19 @@ public class TestIo {
         if (false) {
             Directory::delete(test_folder);
         }
-        return !Directory::exists(test_folder);
+        Assert::is_true(!Directory::exists(test_folder), "test_io::test_file_and_directory");
     }
 
-    public static bool test_file_stream_and_readers_writers() {
+    @Test
+    @Order(304)
+    public static void test_file_stream_and_readers_writers() {
         String temp_root = Path::get_temp_path();
         String fs_path = Path::combine(temp_root, new String("solix_fs_test_2026.txt"));
         string fs_path_str = fs_path.data;
 
         FileStream fs_write = new FileStream(fs_path, FileMode::WRITE);
         if (!fs_write.can_write() || fs_write.is_closed()) {
-            return false;
+            Assert::fail("TestIo::test_file_stream_and_readers_writers check #1 failed");
         }
         StreamWriter sw = new StreamWriter(fs_write);
         sw.write("alpha");
@@ -255,14 +246,14 @@ public class TestIo {
 
         FileStream fs_read = new FileStream(fs_path_str, FileMode::READ);
         if (!fs_read.can_read() || !fs_read.can_seek() || fs_read.length() <= 0L) {
-            return false;
+            Assert::fail("TestIo::test_file_stream_and_readers_writers check #2 failed");
         }
         BufferedReader br1 = new BufferedReader(fs_read);
         String line1 = br1.read_line();
         int32 ch1 = br1.read();
         br1.close();
         if (line1 == null || !line1.equals(new String("alpha beta")) || ch1 <= 0) {
-            return false;
+            Assert::fail("TestIo::test_file_stream_and_readers_writers check #3 failed");
         }
 
         FileStream fs_read2 = new FileStream(fs_path.to_chars(), FileMode::READ_WRITE);
@@ -278,7 +269,7 @@ public class TestIo {
         fs_read2.flush();
         fs_read2.close();
         if (b0 <= 0 || pos <= 0L || n != 4) {
-            return false;
+            Assert::fail("TestIo::test_file_stream_and_readers_writers check #4 failed");
         }
 
         MemoryStream ms = new MemoryStream(64);
@@ -298,10 +289,12 @@ public class TestIo {
         br2.close();
 
         File::delete(fs_path);
-        return first_ch > 0 && first_rest != null && rest_all != null;
+        Assert::is_true(first_ch > 0 && first_rest != null && rest_all != null, "test_io::test_file_stream_and_readers_writers");
     }
 
-    public static bool test_console_and_resource() {
+    @Test
+    @Order(305)
+    public static void test_console_and_resource() {
         String s_obj = new String("ok");
         IStringable strable = s_obj;
         char[] c_arr = s_obj.to_chars();
@@ -376,6 +369,6 @@ public class TestIo {
         } catch (Exception err) {
             threw = true;
         }
-        return res_dir != null && r_path1 != null && r_path2 != null && !ex1 && !ex2 && threw;
+        Assert::is_true(res_dir != null && r_path1 != null && r_path2 != null && !ex1 && !ex2 && threw, "test_io::test_console_and_resource");
     }
 }
