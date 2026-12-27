@@ -18,7 +18,7 @@ profiles:
         profile: release
         path: ".."
       solix_test:
-        version: "0.1.1"
+        version: "0.1.2"
         profile: release
         github: "Jehudme/solix-test"
 
@@ -35,6 +35,6 @@ profiles:
         profile: release
         path: ".."
       solix_test:
-        version: "0.1.1"
+        version: "0.1.2"
         profile: release
         github: "Jehudme/solix-test"
