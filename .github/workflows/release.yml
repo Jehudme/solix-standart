@@ -10,4 +10,6 @@ permissions:
 
 jobs:
   release:
-    uses: Jehudme/solix-language/.github/workflows/reusable-package-release.yml@4b5a82b5fa64e4e4629b658680efa540374dab88
+    uses: Jehudme/solix-language/.github/workflows/reusable-package-release.yml@6b6f02b2c73da6662a0190b60c05dd6081d6a609 # v4.0.0
+    with:
+      solix_version: "v4.0.0"

@@ -122,6 +122,21 @@ pub unsafe extern "C-unwind" fn tcp_listener_native_bind(
     }
 }
 
+unsafe fn run_blocking_or_inline<Output, WorkFn>(
+    vm_context: *mut c_void,
+    work: WorkFn,
+) -> Option<Output>
+where
+    WorkFn: FnOnce() -> Output + Send + 'static,
+    Output: Send + 'static,
+{
+    if let Some(context_ref) = unsafe { crate::validate_vm_context(vm_context) } {
+        unsafe { context_ref.run_blocking(work) }
+    } else {
+        Some(work())
+    }
+}
+
 pub unsafe extern "C-unwind" fn tcp_listener_native_accept(
     vm_context: *mut c_void,
     args: *const SolixCValue,
@@ -145,19 +160,26 @@ pub unsafe extern "C-unwind" fn tcp_listener_native_accept(
     };
 
     match lookup_result {
-        ListenerLookup::Ready(listener) => match listener.accept() {
-            Ok((stream, _peer_addr)) => {
-                SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream)))
+        ListenerLookup::Ready(listener) => {
+            let accept_outcome = unsafe { run_blocking_or_inline(vm_context, move || listener.accept()) };
+            match accept_outcome {
+                Some(Ok((stream, _peer_addr))) => {
+                    SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream)))
+                }
+                Some(Err(accept_error)) => {
+                    signal_net_error(
+                        vm_context,
+                        out_error,
+                        &format!("accept failed: {accept_error}"),
+                    );
+                    SolixCValue::from_i64(0)
+                }
+                None => {
+                    signal_net_error(vm_context, out_error, "accept failed: worker panicked");
+                    SolixCValue::from_i64(0)
+                }
             }
-            Err(accept_error) => {
-                signal_net_error(
-                    vm_context,
-                    out_error,
-                    &format!("accept failed: {accept_error}"),
-                );
-                SolixCValue::from_i64(0)
-            }
-        },
+        }
         ListenerLookup::CloneFailed(clone_error) => {
             signal_net_error(
                 vm_context,
@@ -188,14 +210,25 @@ pub unsafe extern "C-unwind" fn tcp_stream_native_connect(
     }
     let address = unsafe { (*args.add(0)).as_ref() };
     let host_port = unsafe { read_solix_chars(vm_context, address) };
+    let host_port_worker = host_port.clone();
+    let connect_outcome =
+        unsafe { run_blocking_or_inline(vm_context, move || TcpStream::connect(&host_port_worker)) };
 
-    match TcpStream::connect(&host_port) {
-        Ok(stream) => SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream))),
-        Err(connect_error) => {
+    match connect_outcome {
+        Some(Ok(stream)) => SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream))),
+        Some(Err(connect_error)) => {
             signal_net_error(
                 vm_context,
                 out_error,
                 &format!("connect to '{host_port}' failed: {connect_error}"),
+            );
+            SolixCValue::from_i64(0)
+        }
+        None => {
+            signal_net_error(
+                vm_context,
+                out_error,
+                &format!("connect to '{host_port}' failed: worker panicked"),
             );
             SolixCValue::from_i64(0)
         }
@@ -216,11 +249,15 @@ pub unsafe extern "C-unwind" fn tcp_stream_native_connect_timeout(
     let host_port = unsafe { read_solix_chars(vm_context, address) };
 
     if timeout_millis <= 0 {
-        match TcpStream::connect(&host_port) {
-            Ok(stream) => {
-                return SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream)))
+        let host_port_worker = host_port.clone();
+        let connect_outcome = unsafe {
+            run_blocking_or_inline(vm_context, move || TcpStream::connect(&host_port_worker))
+        };
+        match connect_outcome {
+            Some(Ok(stream)) => {
+                return SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream)));
             }
-            Err(connect_error) => {
+            Some(Err(connect_error)) => {
                 signal_net_error(
                     vm_context,
                     out_error,
@@ -228,39 +265,59 @@ pub unsafe extern "C-unwind" fn tcp_stream_native_connect_timeout(
                 );
                 return SolixCValue::from_i64(0);
             }
+            None => {
+                signal_net_error(
+                    vm_context,
+                    out_error,
+                    &format!("connect to '{host_port}' failed: worker panicked"),
+                );
+                return SolixCValue::from_i64(0);
+            }
         }
     }
 
     let timeout_duration = Duration::from_millis(timeout_millis as u64);
-    let resolved_addrs = match host_port.to_socket_addrs() {
-        Ok(addrs) => addrs,
-        Err(resolve_error) => {
+    let host_port_worker = host_port.clone();
+    let connect_outcome = unsafe {
+        run_blocking_or_inline(vm_context, move || -> Result<TcpStream, String> {
+            let resolved_addrs = host_port_worker
+                .to_socket_addrs()
+                .map_err(|resolve_error| {
+                    format!("failed to resolve '{host_port_worker}': {resolve_error}")
+                })?;
+            let mut last_error: Option<std::io::Error> = None;
+            for resolved_addr in resolved_addrs {
+                match TcpStream::connect_timeout(&resolved_addr, timeout_duration) {
+                    Ok(stream) => return Ok(stream),
+                    Err(connect_error) => last_error = Some(connect_error),
+                }
+            }
+            let reason = last_error.map_or_else(
+                || format!("no socket addresses resolved for '{host_port_worker}'"),
+                |err| {
+                    format!(
+                        "connect_timeout to '{host_port_worker}' ({timeout_millis} ms) failed: {err}"
+                    )
+                },
+            );
+            Err(reason)
+        })
+    };
+    match connect_outcome {
+        Some(Ok(stream)) => SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream))),
+        Some(Err(reason)) => {
+            signal_net_error(vm_context, out_error, &reason);
+            SolixCValue::from_i64(0)
+        }
+        None => {
             signal_net_error(
                 vm_context,
                 out_error,
-                &format!("failed to resolve '{host_port}': {resolve_error}"),
+                &format!("connect_timeout to '{host_port}' failed: worker panicked"),
             );
-            return SolixCValue::from_i64(0);
-        }
-    };
-
-    let mut last_error: Option<std::io::Error> = None;
-    for resolved_addr in resolved_addrs {
-        match TcpStream::connect_timeout(&resolved_addr, timeout_duration) {
-            Ok(stream) => {
-                return SolixCValue::from_i64(insert_socket(SocketHandle::TcpStream(stream)));
-            }
-            Err(connect_error) => {
-                last_error = Some(connect_error);
-            }
+            SolixCValue::from_i64(0)
         }
     }
-    let reason = last_error.map_or_else(
-        || format!("no socket addresses resolved for '{host_port}'"),
-        |err| format!("connect_timeout to '{host_port}' ({timeout_millis} ms) failed: {err}"),
-    );
-    signal_net_error(vm_context, out_error, &reason);
-    SolixCValue::from_i64(0)
 }
 
 pub unsafe extern "C-unwind" fn socket_native_set_read_timeout(
@@ -365,15 +422,26 @@ pub unsafe extern "C-unwind" fn tcp_stream_native_read(
         }
     };
     if let Some(mut stream) = cloned_stream {
-        let mut buffer = vec![0u8; max_bytes];
-        match stream.read(&mut buffer) {
-            Ok(bytes_read) => {
-                buffer.truncate(bytes_read);
+        let read_outcome = unsafe {
+            run_blocking_or_inline(vm_context, move || {
+                let mut buffer = vec![0u8; max_bytes];
+                stream.read(&mut buffer).map(|bytes_read| {
+                    buffer.truncate(bytes_read);
+                    buffer
+                })
+            })
+        };
+        match read_outcome {
+            Some(Ok(buffer)) => {
                 let allocated_address = unsafe { crate::alloc_solix_bytes(vm_context, &buffer) };
                 SolixCValue::from_ref(allocated_address)
             }
-            Err(read_error) => {
+            Some(Err(read_error)) => {
                 signal_net_error(vm_context, out_error, &format!("read failed: {read_error}"));
+                SolixCValue::null()
+            }
+            None => {
+                signal_net_error(vm_context, out_error, "read failed: worker panicked");
                 SolixCValue::null()
             }
         }
@@ -494,18 +562,33 @@ pub unsafe extern "C-unwind" fn udp_socket_native_recv_from(
         }
     };
     if let Some(socket) = cloned_socket {
-        let mut buffer = vec![0u8; max_bytes];
-        match socket.recv_from(&mut buffer) {
-            Ok((bytes_read, _peer_addr)) => {
-                buffer.truncate(bytes_read);
+        let recv_outcome = unsafe {
+            run_blocking_or_inline(vm_context, move || {
+                let mut buffer = vec![0u8; max_bytes];
+                socket.recv_from(&mut buffer).map(|(bytes_read, _peer_addr)| {
+                    buffer.truncate(bytes_read);
+                    buffer
+                })
+            })
+        };
+        match recv_outcome {
+            Some(Ok(buffer)) => {
                 let allocated_address = unsafe { crate::alloc_solix_bytes(vm_context, &buffer) };
                 SolixCValue::from_ref(allocated_address)
             }
-            Err(recv_error) => {
+            Some(Err(recv_error)) => {
                 signal_net_error(
                     vm_context,
                     out_error,
                     &format!("UDP recv_from failed: {recv_error}"),
+                );
+                SolixCValue::null()
+            }
+            None => {
+                signal_net_error(
+                    vm_context,
+                    out_error,
+                    "UDP recv_from failed: worker panicked",
                 );
                 SolixCValue::null()
             }
